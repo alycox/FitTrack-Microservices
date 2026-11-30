@@ -3,14 +3,37 @@
 # Aly Cox
 # 11.9.26
 
+import zmq
 import random
 
+def call_calculation_service(operation, value1, value2):
+    context = zmq.Context()
+
+    socket = context.socket(zmq.REQ)
+    socket.connect("tcp://localhost:1312")
+
+    request = {
+        "operation": operation,
+        "value1": value1,
+        "value2": value2
+    }
+
+    socket.send_json(request)
+    response = socket.recv_json()
+
+    socket.close()
+
+    if response["status"] == "success":
+        return response["result"]
+    else:
+        raise ValueError(response["error"])
+    
 # Store goals
 goals = []
 
 # Motivational message bank
 messages = [
-    "Get 1% better today!",
+    "Get one percent better today!",
     "Progress, not perfection.",
     "Small steps lead to big results.",
     "You are stronger than you think.",
@@ -31,7 +54,11 @@ def calculate_bmi():
             height = float(input("Enter Height (in): "))
             weight = float(input("Enter Weight (lbs): "))
 
-            bmi = (weight / (height ** 2)) * 703
+            # call_calculation_service(operation, value1, value2)
+            height_squared = call_calculation_service("multiply", height, height)
+            ratio = call_calculation_service ("divide", weight, height_squared)
+            bmi = call_calculation_service ("multiply", ratio , 703)
+            
 
             if bmi < 18.5:
                 status = "Underweight"
